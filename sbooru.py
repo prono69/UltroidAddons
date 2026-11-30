@@ -17,7 +17,20 @@ from telethon.errors import PhotoSaveFileInvalidError
 
 from . import ultroid_cmd
 
-session = ClientSession()
+
+class _LazySession:
+    """Create the aiohttp session on first use, inside a running event loop."""
+
+    def __init__(self):
+        self._session = None
+
+    def __getattr__(self, name):
+        if self._session is None:
+            self._session = ClientSession()
+        return getattr(self._session, name)
+
+
+session = _LazySession()
 
 
 # --- helpers ---

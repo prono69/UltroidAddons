@@ -4,10 +4,10 @@ Automatically copies leech bot's file uploads to a dump chat
 """
 
 from telethon.events import NewMessage
-from telethon.tl.types import MessageMediaDocument, MessageMediaVideo, MessageMediaPhoto, MessageMediaAudio
+from telethon.tl.types import MessageMediaDocument, MessageMediaPhoto, MessageMediaAudio
 import logging
 
-from ultroid import ultroid_cmd, eod, LOGS, ultroid_bot
+# ultroid_cmd, eod, LOGS and ultroid_bot are injected by the addon loader
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +25,6 @@ def has_media(message) -> bool:
     
     media_types = (
         MessageMediaDocument,
-        MessageMediaVideo,
         MessageMediaPhoto,
         MessageMediaAudio,
     )
@@ -57,14 +56,14 @@ async def dump_start(event):
             LEECH_BOT_ID = int(args[1])
             LEECH_DUMP_CHAT = int(args[2])
         except ValueError:
-            return await event.eod("❌ Invalid bot ID or chat ID. Must be numbers.", parse_mode="md")
+            return await eod(event, "❌ Invalid bot ID or chat ID. Must be numbers.", parse_mode="md")
         
         # Parse monitor chats if provided
         if len(args) > 3:
             try:
                 MONITOR_CHATS = [int(chat) for chat in args[3].split(",")]
             except ValueError:
-                return await event.eod("❌ Invalid monitor chat IDs.", parse_mode="md")
+                return await eod(event, "❌ Invalid monitor chat IDs.", parse_mode="md")
         else:
             MONITOR_CHATS = None
         

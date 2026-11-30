@@ -23,7 +23,7 @@ tag_aliases = {
 }
 
 
-@ultroid_cmd(pattern="nimg(?:\s|$)([\s\S]*)")
+@ultroid_cmd(pattern=r"nimg(?:\s|$)([\s\S]*)")
 async def nsfw_images(event):
     args = event.pattern_match.group(1)
     reply_to = await reply_id(event)
@@ -116,7 +116,7 @@ async def nsfw_images(event):
         await event.eor(f"❌ Unexpected error: `{e}`", 5)
 
 
-@ultroid_cmd(pattern="ngif(?:\s|$)([\s\S]*)")
+@ultroid_cmd(pattern=r"ngif(?:\s|$)([\s\S]*)")
 async def nsfw_gifs(event):
     args = event.pattern_match.group(1)
     reply_to = await reply_id(event)

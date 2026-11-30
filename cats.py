@@ -26,7 +26,7 @@ def get_random_meow():
     return random.choice(MEOW_SOUNDS)
 
 
-@ultroid_cmd(pattern="cats(?: (\d+))?(?:\s+gif)?$")
+@ultroid_cmd(pattern=r"cats(?: (\d+))?(?:\s+gif)?$")
 async def cat_cmd(event):
     match = event.pattern_match.group(1)
     is_gif = "gif" in event.text.lower()

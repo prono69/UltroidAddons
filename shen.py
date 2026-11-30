@@ -66,7 +66,7 @@ async def download_file(url: str, save_path: str):
     return save_path
 
 
-@ultroid_cmd(pattern="shen ?([\d]*) ?(.*)")
+@ultroid_cmd(pattern=r"shen ?([\d]*) ?(.*)")
 async def hanime_search(event):
     args = event.pattern_match.groups()
     count = (

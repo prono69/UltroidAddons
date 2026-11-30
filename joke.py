@@ -16,7 +16,7 @@ CATEGORY_ALIASES = {
 }
 
 
-@ultroid_cmd(pattern="jk(?:\s+(\d+)?(?:\s+(.*))?)?")
+@ultroid_cmd(pattern=r"jk(?:\s+(\d+)?(?:\s+(.*))?)?")
 async def _joke(event):
     await event.eor("🔍 __Fetching jokes...__")
 
