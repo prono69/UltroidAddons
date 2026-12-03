@@ -7,6 +7,7 @@ from . import udB, ultroid_cmd
 
 LB_API = "https://api.listenbrainz.org/1"
 CAA_API = "https://coverartarchive.org"
+ITUNES_API = "https://itunes.apple.com/search"
 
 
 def _get_creds():
@@ -22,17 +23,45 @@ def _headers(token=None):
     return headers
 
 
-async def _fetch_cover_art(session, release_mbid):
-    """Fetch 500px front cover from Cover Art Archive if available."""
-    if not release_mbid:
-        return None
-    url = f"{CAA_API}/release/{release_mbid}/front-500"
-    try:
-        async with session.head(url, allow_redirects=True, timeout=5) as resp:
-            if resp.status == 200:
-                return str(resp.url)
-    except Exception:
-        pass
+async def _fetch_cover_art(session, mbid_mapping, release_mbid=None, title="", artist=""):
+    """Fetch 500px+ cover art via CAA direct mapping, CAA release lookup, or iTunes fallback."""
+    # 1. Direct Cover Art Archive URL from mbid_mapping (zero extra requests)
+    caa_id = mbid_mapping.get("caa_id")
+    caa_release_mbid = mbid_mapping.get("caa_release_mbid")
+    if caa_id and caa_release_mbid:
+        return f"{CAA_API}/release/{caa_release_mbid}/{caa_id}-500.jpg"
+
+    # 2. Fallback to Cover Art Archive front cover endpoint using release_mbid
+    target_release = caa_release_mbid or release_mbid
+    if target_release:
+        caa_url = f"{CAA_API}/release/{target_release}/front-500"
+        try:
+            async with session.head(caa_url, allow_redirects=True, timeout=5) as resp:
+                if resp.status == 200:
+                    return str(resp.url)
+        except Exception:
+            pass
+
+    # 3. Fallback to iTunes Search API for unmapped / regional tracks
+    search_term = f"{artist} {title}".strip()
+    if search_term:
+        params = {
+            "term": search_term,
+            "media": "music",
+            "entity": "song",
+            "limit": 1,
+        }
+        try:
+            async with session.get(ITUNES_API, params=params, timeout=6) as resp:
+                if resp.status == 200:
+                    # iTunes returns text/javascript MIME type, so disable strict content_type check
+                    data = await resp.json(content_type=None)
+                    results = data.get("results", [])
+                    if results and results[0].get("artworkUrl100"):
+                        return results[0]["artworkUrl100"].replace("100x100bb", "600x600bb")
+        except Exception:
+            pass
+
     return None
 
 
@@ -101,7 +130,13 @@ async def now_playing(event):
             query = quote_plus(f"{title} {artist}")
             spotify_url = f"https://open.spotify.com/search/results/{query}"
 
-            cover_url = await _fetch_cover_art(session, release_mbid)
+            cover_url = await _fetch_cover_art(
+                session,
+                mbid_mapping=mbid_mapping,
+                release_mbid=release_mbid,
+                title=title if title != "Unknown Track" else "",
+                artist=artist if artist != "Unknown Artist" else "",
+            )
 
         track_link = f"[{title}]({track_url})" if track_url else f"**{title}**"
         artist_link = f"[{artist}]({artist_url})" if artist_url else f"**{artist}**"
